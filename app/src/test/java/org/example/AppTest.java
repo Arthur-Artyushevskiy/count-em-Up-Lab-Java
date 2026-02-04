@@ -8,11 +8,102 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AppTest {
 
-  // This is a sample test to show you how everything works
-  // You should delete this file / test and then implement your own
   @Test
-  void appHasAGreeting() {
-    App classUnderTest = new App();
-    assertNotNull(classUnderTest.getGreeting(), "app should have a greeting");
+  void testInitialState() {
+    GroceryCounter counter = new GroceryCounter();
+    assertEquals("$0.00", counter.total());
+    assertEquals(0, counter.overflows());
   }
+
+
+  @Test
+  void testOneIncrements() {
+    GroceryCounter counter = new GroceryCounter();
+
+    counter.tens();
+    assertEquals("$10.00", counter.total());
+
+    counter.clear();
+    counter.ones();
+    assertEquals("$1.00", counter.total());
+
+    counter.clear();
+    counter.tenths();
+    assertEquals("$0.10", counter.total());
+
+    counter.clear();
+    counter.hundreths();
+    assertEquals("$0.01", counter.total());
+  }
+
+
+  @Test
+  void testManyIncrements() {
+    GroceryCounter counter = new GroceryCounter();
+    counter.tens();      // 10.00
+    counter.tens();      // 20.00
+    counter.ones();      // 21.00
+    counter.tenths();    // 21.10
+    counter.hundreths(); // 21.11
+
+    assertEquals("$21.11", counter.total());
+    assertEquals(0, counter.overflows());
+  }
+
+
+  @Test
+  void testBoundaryOverflow() {
+    GroceryCounter counter = new GroceryCounter();
+
+    // Loop to reach 99.99
+    for(int i = 0; i < 9; i++) counter.tens();
+    for(int i = 0; i < 9; i++) counter.ones();
+    for(int i = 0; i < 9; i++) counter.tenths();
+    for(int i = 0; i < 9; i++) counter.hundreths();
+
+    assertEquals("$99.99", counter.total());
+
+    //  $99.99 + $0.01 = $100.00 (Rolls to $0.00)
+    counter.hundreths();
+
+    assertEquals(1, counter.overflows());
+    assertEquals("$0.00", counter.total());
+  }
+
+
+  @Test
+  void testInterfaceClear() {
+    GroceryCounter counter = new GroceryCounter();
+    counter.tens();
+    counter.hundreths();
+    counter.clear();
+    assertEquals("$0.00", counter.total());
+    assertEquals(0, counter.overflows());
+  }
+
+
+  @Test
+  void testExceptionalMultipleOverflows() {
+    GroceryCounter counter = new GroceryCounter();
+
+    // Add $200.00 total
+    for(int i = 0; i < 20; i++) {
+      counter.tens();
+    }
+
+    // $200.00
+    assertEquals(2, counter.overflows());
+    assertEquals("$0.00", counter.total());
+  }
+
+
+  @Test
+  void testSimplePadding() {
+    GroceryCounter counter = new GroceryCounter();
+    counter.hundreths(); // Adds $0.01
+
+    // check it isn't "$0.1" or "$0. 1"
+    assertEquals("$0.01", counter.total());
+  }
+
 }
